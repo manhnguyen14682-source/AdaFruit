@@ -1,0 +1,25 @@
+# Các thư viện Python cần thiết cho hệ thống
+
+# Serial communication
+pyserial==3.5
+
+# Adafruit IO
+adafruit-io==2.7.1
+
+# Flask Backend
+Flask==3.0.0
+Flask-CORS==4.0.0
+
+# SQLite (built-in, không cần cài)
+# sqlite3 (comes with Python)
+
+# Data processing
+numpy==1.26.2
+
+# Optional: Machine Learning
+scikit-learn==1.3.2
+pandas==2.1.4
+
+# Optional: Advanced AI
+tensorflow==2.15.0
+

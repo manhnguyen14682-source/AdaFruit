@@ -1,0 +1,51 @@
+{
+  "name": "Yolobit - Smart Irrigation Config",
+  "version": "1.0.0",
+  "description": "Cấu hình kết nối phần cứng Yolobit",
+  "hardware": {
+    "board": "Yolobit",
+    "sensors": {
+      "dht20": {
+        "type": "DHT20",
+        "connection": "I2C",
+        "address": "0x38",
+        "pins": {
+          "SCL": 22,
+          "SDA": 21
+        },
+        "description": "Cảm biến nhiệt độ và độ ẩm không khí"
+      },
+      "soil_moisture": {
+        "type": "Analog",
+        "pin": "P13",
+        "gpio": 36,
+        "range": "0-1023",
+        "description": "Cảm biến độ ẩm đất"
+      }
+    },
+    "actuators": {
+      "pump_relay": {
+        "type": "Digital Output",
+        "pin": "P14",
+        "gpio": 26,
+        "description": "Relay điều khiển máy bơm"
+      }
+    },
+    "display": {
+      "type": "OLED 128x64",
+      "connection": "Built-in",
+      "description": "Màn hình hiển thị"
+    }
+  },
+  "communication": {
+    "serial": {
+      "baudrate": 115200,
+      "format": "OhStem Protocol (!:KEY:value#)"
+    }
+  },
+  "upload": {
+    "platform": "OhStem App",
+    "url": "https://app.ohstem.vn",
+    "method": "Web-based upload"
+  }
+}

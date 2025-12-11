@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌿 Hệ thống Tưới Nước Thông Minh</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .dashboard-container {
+            padding: 20px;
+        }
+        .card {
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            border: none;
+        }
+        .sensor-card {
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        }
+        .sensor-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .sensor-label {
+            font-size: 0.9rem;
+            color: #666;
+            text-transform: uppercase;
+        }
+        .pump-status {
+            padding: 30px;
+            text-align: center;
+        }
+        .pump-on {
+            background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%);
+        }
+        .pump-off {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+        }
+        .btn-control {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2rem;
+            border-radius: 10px;
+            margin: 5px 0;
+        }
+        .chart-container {
+            position: relative;
+            height: 300px;
+            padding: 15px;
+        }
+        .status-indicator {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 10px;
+        }
+        .status-online {
+            background-color: #28a745;
+            box-shadow: 0 0 10px #28a745;
+        }
+        .status-offline {
+            background-color: #dc3545;
+        }
+        .ai-badge {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Header -->
+        <div class="card">
+            <div class="card-body">
+                <h1 class="text-center mb-0">🌿 Hệ Thống Tưới Nước Thông Minh</h1>
+                <p class="text-center text-muted mb-0">
+                    <span class="status-indicator" id="systemStatus"></span>
+                    <span id="statusText">Đang kết nối...</span>
+                    <span class="ai-badge ms-3">🤖 AI Powered</span>
+                </p>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Sensor Cards -->
+            <div class="col-md-3 col-sm-6">
+                <div class="card sensor-card">
+                    <i class="bi bi-thermometer-half" style="font-size: 3rem; color: #ff6b6b;"></i>
+                    <div class="sensor-value" id="tempValue">--</div>
+                    <div class="sensor-label">Nhiệt độ (°C)</div>
+                </div>
+            </div>
+
+            <div class="col-md-3 col-sm-6">
+                <div class="card sensor-card">
+                    <i class="bi bi-droplet-fill" style="font-size: 3rem; color: #4ecdc4;"></i>
+                    <div class="sensor-value" id="humiValue">--</div>
+                    <div class="sensor-label">Độ ẩm không khí (%)</div>
+                </div>
+            </div>
+
+            <div class="col-md-3 col-sm-6">
+                <div class="card sensor-card">
+                    <i class="bi bi-moisture" style="font-size: 3rem; color: #95e1d3;"></i>
+                    <div class="sensor-value" id="soilValue">--</div>
+                    <div class="sensor-label">Độ ẩm đất</div>
+                </div>
+            </div>
+
+            <div class="col-md-3 col-sm-6">
+                <div class="card sensor-card">
+                    <i class="bi bi-cpu-fill" style="font-size: 3rem; color: #a29bfe;"></i>
+                    <div class="sensor-value" id="aiScore">--</div>
+                    <div class="sensor-label">AI Confidence</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Pump Control -->
+            <div class="col-md-4">
+                <div class="card pump-status" id="pumpCard">
+                    <h3>Trạng thái máy bơm</h3>
+                    <i class="bi bi-gear-fill" style="font-size: 4rem;" id="pumpIcon"></i>
+                    <h2 id="pumpStatus">TẮT</h2>
+                    <button class="btn btn-success btn-control" onclick="controlPump(1)">
+                        <i class="bi bi-play-fill"></i> BẬT MÁY BƠM
+                    </button>
+                    <button class="btn btn-danger btn-control" onclick="controlPump(0)">
+                        <i class="bi bi-stop-fill"></i> TẮT MÁY BƠM
+                    </button>
+                </div>
+
+                <!-- Statistics -->
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">📊 Thống kê 24h</h5>
+                        <div id="statistics">
+                            <p><strong>Nhiệt độ TB:</strong> <span id="avgTemp">--</span>°C</p>
+                            <p><strong>Độ ẩm TB:</strong> <span id="avgHumi">--</span>%</p>
+                            <p><strong>Số lần tưới:</strong> <span id="waterCount">--</span></p>
+                            <p><strong>Tổng dữ liệu:</strong> <span id="totalRecords">--</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts -->
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">📈 Biểu đồ nhiệt độ & độ ẩm</h5>
+                        <div class="chart-container">
+                            <canvas id="tempHumiChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">🌱 Biểu đồ độ ẩm đất</h5>
+                        <div class="chart-container">
+                            <canvas id="soilChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:5000';
+        let tempHumiChart, soilChart;
+        let chartData = {
+            labels: [],
+            temperature: [],
+            humidity: [],
+            soil: []
+        };
+
+        // Khởi tạo biểu đồ
+        function initCharts() {
+            // Biểu đồ nhiệt độ & độ ẩm
+            const ctx1 = document.getElementById('tempHumiChart').getContext('2d');
+            tempHumiChart = new Chart(ctx1, {
+                type: 'line',
+                data: {
+                    labels: chartData.labels,
+                    datasets: [
+                        {
+                            label: 'Nhiệt độ (°C)',
+                            data: chartData.temperature,
+                            borderColor: '#ff6b6b',
+                            backgroundColor: 'rgba(255, 107, 107, 0.1)',
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Độ ẩm (%)',
+                            data: chartData.humidity,
+                            borderColor: '#4ecdc4',
+                            backgroundColor: 'rgba(78, 205, 196, 0.1)',
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top' }
+                    }
+                }
+            });
+
+            // Biểu đồ độ ẩm đất
+            const ctx2 = document.getElementById('soilChart').getContext('2d');
+            soilChart = new Chart(ctx2, {
+                type: 'line',
+                data: {
+                    labels: chartData.labels,
+                    datasets: [{
+                        label: 'Độ ẩm đất',
+                        data: chartData.soil,
+                        borderColor: '#95e1d3',
+                        backgroundColor: 'rgba(149, 225, 211, 0.2)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top' }
+                    }
+                }
+            });
+        }
+
+        // Lấy dữ liệu hiện tại
+        async function fetchCurrentData() {
+            try {
+                const response = await fetch(`${API_URL}/api/sensor/current`);
+                const result = await response.json();
+
+                if (result.success) {
+                    const data = result.data;
+
+                    // Cập nhật giá trị
+                    document.getElementById('tempValue').textContent = data.temperature.toFixed(1);
+                    document.getElementById('humiValue').textContent = data.humidity.toFixed(1);
+                    document.getElementById('soilValue').textContent = data.soil_moisture.toFixed(0);
+                    document.getElementById('aiScore').textContent = (data.ai_confidence * 100).toFixed(0) + '%';
+
+                    // Cập nhật trạng thái máy bơm
+                    updatePumpStatus(data.pump_status);
+
+                    // Cập nhật status
+                    updateSystemStatus(true);
+                }
+            } catch (error) {
+                console.error('Error fetching data:', error);
+                updateSystemStatus(false);
+            }
+        }
+
+        // Lấy lịch sử
+        async function fetchHistory() {
+            try {
+                const response = await fetch(`${API_URL}/api/sensor/history?hours=6&limit=20`);
+                const result = await response.json();
+
+                if (result.success && result.data.length > 0) {
+                    chartData.labels = [];
+                    chartData.temperature = [];
+                    chartData.humidity = [];
+                    chartData.soil = [];
+
+                    result.data.reverse().forEach(item => {
+                        const time = new Date(item.timestamp).toLocaleTimeString('vi-VN');
+                        chartData.labels.push(time);
+                        chartData.temperature.push(item.temperature);
+                        chartData.humidity.push(item.humidity);
+                        chartData.soil.push(item.soil_moisture);
+                    });
+
+                    tempHumiChart.update();
+                    soilChart.update();
+                }
+            } catch (error) {
+                console.error('Error fetching history:', error);
+            }
+        }
+
+        // Lấy thống kê
+        async function fetchStatistics() {
+            try {
+                const response = await fetch(`${API_URL}/api/statistics`);
+                const result = await response.json();
+
+                if (result.success) {
+                    const stats = result.data;
+                    document.getElementById('avgTemp').textContent = stats.avg_temperature.toFixed(1);
+                    document.getElementById('avgHumi').textContent = stats.avg_humidity.toFixed(1);
+                    document.getElementById('waterCount').textContent = stats.total_watering;
+                    document.getElementById('totalRecords').textContent = stats.total_records;
+                }
+            } catch (error) {
+                console.error('Error fetching statistics:', error);
+            }
+        }
+
+        // Điều khiển máy bơm
+        async function controlPump(status) {
+            try {
+                const response = await fetch(`${API_URL}/api/pump/control`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: status })
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    alert(result.message);
+                    updatePumpStatus(status);
+                }
+            } catch (error) {
+                console.error('Error controlling pump:', error);
+                alert('Lỗi kết nối!');
+            }
+        }
+
+        // Cập nhật trạng thái máy bơm
+        function updatePumpStatus(status) {
+            const pumpCard = document.getElementById('pumpCard');
+            const pumpStatus = document.getElementById('pumpStatus');
+            const pumpIcon = document.getElementById('pumpIcon');
+
+            if (status === 1) {
+                pumpCard.className = 'card pump-status pump-on';
+                pumpStatus.textContent = 'ĐANG BẬT';
+                pumpIcon.className = 'bi bi-gear-fill rotating';
+            } else {
+                pumpCard.className = 'card pump-status pump-off';
+                pumpStatus.textContent = 'TẮT';
+                pumpIcon.className = 'bi bi-gear-fill';
+            }
+        }
+
+        // Cập nhật trạng thái hệ thống
+        function updateSystemStatus(online) {
+            const indicator = document.getElementById('systemStatus');
+            const text = document.getElementById('statusText');
+
+            if (online) {
+                indicator.className = 'status-indicator status-online';
+                text.textContent = 'Hệ thống hoạt động';
+            } else {
+                indicator.className = 'status-indicator status-offline';
+                text.textContent = 'Mất kết nối';
+            }
+        }
+
+        // Khởi động
+        window.onload = function() {
+            initCharts();
+            fetchCurrentData();
+            fetchHistory();
+            fetchStatistics();
+
+            // Auto refresh
+            setInterval(fetchCurrentData, 5000);  // 5 giây
+            setInterval(fetchHistory, 30000);     // 30 giây
+            setInterval(fetchStatistics, 60000);  // 1 phút
+        };
+    </script>
+
+    <style>
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .rotating {
+            animation: rotate 2s linear infinite;
+        }
+    </style>
+</body>
+</html>
